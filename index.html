@@ -5,7 +5,7 @@
 *{box-sizing:border-box}body{margin:0;background:#050608;color:#ffe5bd;font:12px ui-monospace,monospace;letter-spacing:.06em}canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}header{position:fixed;top:4%;left:4%;right:4%;display:flex;align-items:center;justify-content:space-between;pointer-events:none}header button{pointer-events:auto}h1{font:normal clamp(27px,5vw,56px) Georgia;letter-spacing:.20em;margin:0}small{display:block;color:#b9a58b;margin-top:6px}button,select,summary{cursor:pointer;color:inherit;font:inherit}button,select{background:#0e0e10e8;border:1px solid #594838;border-radius:20px;padding:9px 13px}button:hover,button:focus-visible{border-color:#ffcd88}input{accent-color:#ffbb6e;width:100%;min-width:70px}a{color:#ffd89a}aside{position:fixed;left:4%;top:19%;max-width:min(350px,85vw)}details{background:#090a0ce8;line-height:1.7}details[open]{padding:14px;border:1px solid #594838;max-height:52vh;overflow:auto}footer{position:fixed;bottom:3%;left:4%;right:4%;padding:12px;background:#08090bdc;border:1px solid #382d24;border-radius:13px;display:grid;gap:10px}.sliders{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}.controls{display:flex;gap:7px;flex-wrap:wrap;align-items:center}.readout{color:#b9a58b;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}label output{float:right}#error{position:fixed;top:42%;left:10%;right:10%;text-align:center;background:#08090b;padding:20px;line-height:1.7}#error[hidden]{display:none}@media(max-width:650px){body{font-size:10px}header{top:3%}aside{top:13%}footer{left:2%;right:2%;bottom:1%;padding:8px;gap:7px}button,select{padding:7px 9px}.sliders{gap:8px}.readout{font-size:9px}}
 </style>
 <canvas id="view" aria-label="Interactive Kerr black hole ray traced ASCII image"></canvas>
-<header><div><h1>UMBRA</h1><small>KERR OBSERVATORY / RELATIVISTIC ASCII · V2.9</small></div><button id="music">▷ ORBIT · SOUND OFF</button></header>
+<header><div><h1>UMBRA</h1><small>KERR OBSERVATORY / RELATIVISTIC ASCII · V2.10</small></div><button id="music">▷ ORBIT · SOUND OFF</button></header>
 <aside><details><summary>PHYSICS &amp; DOCUMENTATION</summary>
 <p>Null geodesics in Kerr spacetime, G = c = M = 1. Backward ray tracing from infinity, with spin, frame dragging, multiple disk crossings and a redshifted Novikov–Thorne thin disk.</p>
 <p>Optional procedural plasma approximates turbulent emission and absorption; it is not a GRMHD simulation. Classic amber/gold palette and exposure map bolometric flux for display; colors are illustrative, and sparse background stars are decorative. On browsers without WebGL2 a slower CPU ray tracer runs in a worker. The ergosphere is a diagnostic, not a luminous surface.</p>
@@ -17,6 +17,6 @@
 <div class="readout"><span id="physics"></span><span id="status" role="status"></span></div>
 </footer>
 <div id="error" hidden></div>
-<script src="orbit.js"></script><script src="physics.js?v=kerr-20261228-4"></script><script src="renderer.js?v=kerr-20261228-9"></script>
+<script src="orbit.js"></script><script src="physics.js?v=kerr-20261228-4"></script><script src="renderer.js?v=kerr-20261228-10"></script>
 </html>
 
