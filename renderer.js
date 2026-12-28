@@ -91,7 +91,7 @@ void main(){
  }else{escaped=true;phi=az+p.x*.022;z.z=clamp(ci+p.y*.018,-.999,.999);}
  // Match Classic's perceptual brightness curve; physics supplies the flux.
  float fluxDisplay=bolometric*.19 + .004*max(max(light.r,light.g),light.b);
- float visible=max(0.,fluxDisplay*exposure/1.7-.0006);
+ float visible=max(0.,fluxDisplay*exposure/1.7*2.4-.0006);
  float level=clamp(15.*(1.-exp(-1.65*pow(visible,.55))),0.,14.);
  // Stars are decorative, sampled separately in screen space; never tile warped sky cells.
  // Exclude captured rays and the luminous disk.
@@ -117,7 +117,7 @@ void main(){
  vec3(255,237,207)/255.,vec3(255,246,223)/255.,vec3(255,254,250)/255.);
  bool star=sampleCell.g>.5;
  vec3 ink=star?vec3(138,135,130)/255.:mix(palette[int(floor(tone))],palette[level],fract(tone));
- if(!star && level>0)ink=min(vec3(1.),ink*1.18);
+ if(!star && level>0)ink=min(vec3(1.),ink*1.30);
  float i=star?1.:float(level);
  // Avoid atlas bleed between adjacent glyphs.
  // Integrate the glyph footprint over the actual device pixel to suppress moire.
@@ -127,7 +127,7 @@ void main(){
   vec2 p=clamp(local+(vec2(float(sx),float(sy))-1.)*footprint/3.,vec2(.025),vec2(.975));
   alpha+=texture(atlas,vec2((i+mix(.02,.98,p.x))/count,1.-p.y)).r/9.;
  }
- if(!star && level>0)alpha=max(alpha,.16*sqrt(tone/14.));
+ if(!star && level>0)alpha=max(alpha,.23*sqrt(tone/14.));
  outColor=vec4(mix(vec3(5,6,8)/255.,ink,alpha),1.);
 }`;
 function fail(e){$('#error').hidden=false;$('#error').textContent='WebGL2 rendering unavailable: '+e+' ';const a=document.createElement('a');a.href='classic.html';a.textContent='Open classic mode';$('#error').append(a)}
