@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Umbra · Schwarzschild Observatory</title>
+<style>
+body{margin:0;background:#050608;color:#ffe5bd;font:12px monospace;letter-spacing:1px}
+canvas{position:fixed;inset:0}header,footer{position:fixed;left:5%;right:5%;display:flex;align-items:center;justify-content:space-between}
+header{top:6%}footer{bottom:6%}strong{font:normal clamp(24px,4vw,48px) Georgia;letter-spacing:.18em}
+small{display:block;color:#bdab95;margin-top:7px;letter-spacing:2px}
+button,summary{cursor:pointer;color:inherit;font:inherit;letter-spacing:inherit}
+button{background:#0e0e10;border:1px solid #594838;border-radius:25px;padding:11px 15px}
+button:hover{border-color:#ffcd88}input{accent-color:#ffbb6e;width:min(27vw,220px);vertical-align:middle}
+details{position:fixed;left:5%;top:19%;line-height:1.8;max-width:min(360px,82vw);background:#050608ed}
+details[open]{padding:15px;border:1px solid #574938}
+@media(max-width:600px){body{font-size:10px}small{letter-spacing:1px}button{padding:10px}footer{flex-wrap:wrap;gap:18px}label{width:100%}input{width:55vw}}
+</style>
+<canvas aria-label="Ray traced ASCII accretion disk"></canvas>
+<header><div><strong>UMBRA</strong><small>SCHWARZSCHILD / ASCII</small></div><button id=music>▷ ORBIT · SOUND OFF</button></header>
+<footer><label>INCLINATION <input id=tilt type=range min=0 max=89 value=78> <output id=angle></output></label><span>rₛ = 2M · ISCO = 6M</span><button id=pause>Ⅱ PAUSE</button></footer>
+<details><summary>MODEL +</summary>
+Observer at infinity · G = c = M = 1<br>
+u = 1/r &nbsp; u″ = 3u² − u<br>
+u(0) = 0 &nbsp; u′(0) = 1/b<br>
+Critical impact parameter 3√3 M<br>
+Opaque thin disk · 6–22 M<br>
+Ω = r⁻³ᐟ² · g = √(1−3/r)/(1−Ωλ)<br>
+Bolometric brightness scales as g⁴. Texture and colors are illustrative. Time runs at 24 M per second, without light travel delays. Background stars are decorative.
+</details>
+<script src="orbit.js"></script>
+<script>
+const $=s=>document.querySelector(s), canvas=$('canvas'), ctx=canvas.getContext('2d'),
+slider=$('#tilt'), musicKey=$('#music'), playKey=$('#pause')
+const {sin,cos,sqrt,atan2,PI,hypot}=Math
+// Integrate in the ray plane. Disk nodes occur at node + n*pi.
+function trace(b,node){
+ if(b<.001)return null
+ let u=0,v=1/b,p=0
+ const acc=x=>3*x*x-x
+ for(let n=0;n<5;n++,node+=PI){
+  while(p<node){
+   const h=Math.min(.04,node-p),a=acc(u),k=v+h*a/2,
+   d=acc(u+h*v/2),l=v+h*d/2,e=acc(u+h*k/2),m=v+h*e
+   const old=v
+   v+=h*(a+2*d+2*e+acc(u+h*l))/6
+   u+=h*(old+2*k+2*l+m)/6
+   p+=h
+   if(u>=.5||u<=0)return null
+  }
+  if(u>=1/22&&u<=1/6)return [1/u,node]
+ }
+ return null
+}
+let pixels=[],stars=[],w,h,size,time=0,running=true,dirty=true,last=0
+function build(){
+ w=innerWidth;h=innerHeight
+ const ratio=Math.min(devicePixelRatio,2)
+ canvas.width=w*ratio;canvas.height=h*ratio
+ canvas.style.width=w+'px';canvas.style.height=h+'px'
+ ctx.scale(ratio,ratio)
+ size=Math.max(3,Math.ceil(w/225,h/310))
+ ctx.font=size*1.55+'px monospace';ctx.textAlign='center';ctx.textBaseline='middle'
+ const i=+slider.value*PI/180,S=sin(i),C=cos(i),scale=Math.min(w/43,h/(31+30*C))
+ $('#angle').value=slider.value+'°'
+ pixels=[];stars=[]
+ let seed=753
+ for(let j=-Math.ceil(h/(3*size));j<=h/(3*size);j++)
+ for(let k=-Math.ceil(w/(2*size));k<=w/(2*size);k++){
+  const X=k*size,Y=j*1.5*size,x=X/scale,y=Y/scale,b=hypot(x,y),
+  px=w/2+X,py=h/2-Y
+  seed=seed*16807%2147483647
+  const hit=b<24&&trace(b,atan2(C*b,-y*S))
+  if(!hit){if(b>sqrt(27)&&seed%72===0)stars.push([px,py,seed%11]);continue}
+  const [r,p]=hit,phi=atan2(x*sin(p)/b,S*cos(p)-C*y*sin(p)/b),
+  omega=r**-1.5,g=sqrt(1-3/r)/(1+omega*x*S)
+  const flux=g**4*(8/r)**3*(1-sqrt(6/r))*12*Math.min(1,22-r)
+  pixels.push([px,py,r,phi,omega,flux])
+ }
+ dirty=false
+}
+const chars=' .,:;i!+txX%#&@',colors=['','#5a3626','#784329','#9c502b','#b66330','#cf7339','#ed8d45','#ffa858','#ffbf71','#ffcf89','#ffda9f','#ffe4b6','#ffedcf','#fff6df','#fffefa']
+function paint(){
+ ctx.clearRect(0,0,w,h)
+ ctx.fillStyle='#8a8782'
+ for(const [x,y,k] of stars)ctx.fillText(k?'.':'+',x,y)
+ for(const [x,y,r,p,o,f] of pixels){
+  const a=p-time*o,texture=1+.27*sin(4*a+3*r+sin(9*a))+.2*sin(11*a-7*r)+.16*sin(19*r+3*sin(6*a))
+  const level=Math.min(14,Math.ceil(15*(1-Math.exp(-1.65*(f*texture)**.55))))
+  ctx.fillStyle=colors[level];ctx.fillText(chars[level],x,y)
+ }
+}
+function frame(now){
+ if(dirty||running&&now-last>33){
+  if(running)time+=Math.min(100,now-last)*.024
+  last=now
+  if(dirty)build()
+  paint()
+ }
+ requestAnimationFrame(frame)
+}
+window.onresize=slider.oninput=()=>dirty=true
+playKey.onclick=()=>{running=!running;playKey.textContent=running?'Ⅱ PAUSE':'▷ PLAY'}
+const track=new Audio(window.score);track.loop=true;track.volume=1
+musicKey.onclick=async()=>{
+ try{if(track.paused)await track.play();else track.pause()
+ musicKey.textContent=track.paused?'▷ ORBIT · SOUND OFF':'♫ ORBIT · SOUND ON'}
+ catch{musicKey.textContent='RETRY SOUND'}
+}
+requestAnimationFrame(frame)
+</script></html>
