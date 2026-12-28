@@ -93,7 +93,12 @@ void main(){
   float s=hash(cell);
   light+=trans*vec3(.38,.40,.49)*step(.993,s)*(.3+.7*hash(cell+17.));
  }
- vec3 rgb=1.-exp(-light*exposure);
+ // Warm display palette: preserve ray-traced intensity, map to amber/gold.
+ float intensity=max(max(light.r,light.g),light.b);
+ float heat=1.-exp(-intensity*exposure);
+ vec3 warm=mix(vec3(1.,.29,.055),vec3(1.,.88,.55),smoothstep(.08,.85,heat));
+ warm=mix(warm,vec3(1.,.98,.88),smoothstep(.85,1.,heat));
+ vec3 rgb=heat*warm;
  outColor=vec4(pow(clamp(rgb,0.,1.),vec3(.72)),1.);
 }`;
 const glyph=`#version 300 es
