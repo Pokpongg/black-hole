@@ -15,7 +15,7 @@ details[open]{padding:15px;border:1px solid #574938}
 </style>
 <canvas aria-label="Ray traced ASCII accretion disk"></canvas>
 <header><div><strong>UMBRA</strong><small>SCHWARZSCHILD / ASCII</small></div><button id=music>▷ ORBIT · SOUND OFF</button></header>
-<footer><label>INCLINATION <input id=tilt type=range min=0 max=180 value=78> <output id=angle></output></label><button id=orbit>◎ AUTO ORBIT OFF</button><button id=reset>RESET VIEW</button><button onclick="location.href='index.html?v=kerr-20261228-7'">NEW KERR MODEL →</button><span id=hint>DRAG TO ORBIT · SCROLL / PINCH TO ZOOM</span><button id=pause>Ⅱ PAUSE</button></footer>
+<footer><label>INCLINATION <input id=tilt type=range min=0 max=180 value=78> <output id=angle></output></label><button id=orbit>◎ AUTO ORBIT OFF</button><button id=reset>RESET VIEW</button><button onclick="location.href='index.html?v=kerr-20261228-13'">NEW KERR MODEL →</button><span id=hint>DRAG TO ORBIT · SCROLL / PINCH TO ZOOM</span><button id=pause>Ⅱ PAUSE</button></footer>
 <details><summary>MODEL +</summary>
 Observer at infinity · G = c = M = 1<br>Drag to orbit in 3D · pinch / scroll to zoom · auto orbit.<br>
 u = 1/r &nbsp; u″ = 3u² − u<br>
@@ -63,7 +63,7 @@ function build(){
  ctx.setTransform(dpr,0,0,dpr,0,0);
  // Render compact crisp glyphs at their native pixel resolution.
  size=Math.max(2.2,Math.min(4.25,Math.max(w/340,h/500)));
- ctx.font=(size*1.5).toFixed(2)+'px monospace';
+ ctx.font='bold '+(size*1.58).toFixed(2)+'px monospace';
  ctx.textAlign='center';ctx.textBaseline='middle';
  const S=Math.sin(inclination),C=Math.cos(inclination);
  const scale=Math.min(w/43,h/(31+30*Math.abs(C)))*zoom;
@@ -88,14 +88,14 @@ function build(){
  }
  dirty=false;
 }
-const chars=' .,:;i!+txX%#&@',colors=['','#5a3626','#784329','#9c502b','#b66330','#cf7339','#ed8d45','#ffa858','#ffbf71','#ffcf89','#ffda9f','#ffe4b6','#ffedcf','#fff6df','#fffefa']
+const chars=' .,:;i!+txX%#&@',colors=['','#91451e','#ba551d','#df6922','#f7862d','#ff9c3c','#ffaf50','#ffc366','#ffd078','#ffda8e','#ffe4a6','#ffedbd','#fff2d3','#fff7e4','#fffefa']
 function paint(){
  ctx.fillStyle='#050608';ctx.fillRect(0,0,w,h)
  ctx.fillStyle='#8a8782'
  for(const [x,y,k] of stars)ctx.fillText(k?'.':'+',x,y)
  for(const [x,y,r,p,o,f] of pixels){
   const a=p-time*o,texture=1+.27*sin(4*a+3*r+sin(9*a))+.2*sin(11*a-7*r)+.16*sin(19*r+3*sin(6*a))
-  const level=Math.min(14,Math.ceil(15*(1-Math.exp(-1.65*(f*texture)**.55))))
+  const level=Math.min(14,Math.ceil(15*(1-Math.exp(-1.65*(1.50*f*texture)**.48))))
   ctx.fillStyle=colors[level];ctx.fillText(chars[level],x,y)
  }
 }
@@ -135,4 +135,5 @@ track.addEventListener('playing',syncSound);
 track.addEventListener('pause',syncSound);
 requestAnimationFrame(frame)
 </script></html>
+
 

@@ -91,8 +91,8 @@ void main(){
  }else{escaped=true;phi=az+p.x*.022;z.z=clamp(ci+p.y*.018,-.999,.999);}
  // Match Classic's perceptual brightness curve; physics supplies the flux.
  float fluxDisplay=bolometric*.19 + .004*max(max(light.r,light.g),light.b);
- float visible=max(0.,fluxDisplay*exposure/1.7*3.0-.0006);
- float level=clamp(15.*(1.-exp(-1.65*pow(visible,.55))),0.,14.);
+ float visible=max(0.,fluxDisplay*exposure/1.7*3.35-.0006);
+ float level=clamp(15.*(1.-exp(-1.65*pow(visible,.47))),0.,14.);
  // Stars are decorative, sampled separately in screen space; never tile warped sky cells.
  // Exclude captured rays and the luminous disk.
  float star=escaped&&level<.5&&hash(floor(gl_FragCoord.xy)+vec2(45.,73.))<.0069?1.:0.;
@@ -108,16 +108,26 @@ void main(){
  vec2 uv=gl_FragCoord.xy/screen*grid,cell=floor(uv),local=fract(uv);
  vec2 sampleCell=texelFetch(image,ivec2(clamp(cell,vec2(0.),grid-1.)),0).rg;
  float tone=sampleCell.r*14.; int level=int(clamp(ceil(tone),0.,14.));
- // Exact Classic palette (#5a3626 ... #fffefa), one color per glyph.
+ // Shared warm high-luminance palette, with a white highlight shoulder.
  const vec3 palette[15]=vec3[15](
- vec3(0.),vec3(90,54,38)/255.,vec3(120,67,41)/255.,
- vec3(156,80,43)/255.,vec3(182,99,48)/255.,vec3(207,115,57)/255.,
- vec3(237,141,69)/255.,vec3(255,168,88)/255.,vec3(255,191,113)/255.,
- vec3(255,207,137)/255.,vec3(255,218,159)/255.,vec3(255,228,182)/255.,
- vec3(255,237,207)/255.,vec3(255,246,223)/255.,vec3(255,254,250)/255.);
+ vec3(0.),
+ vec3(145.,69.,30.)/255.,
+ vec3(186.,85.,29.)/255.,
+ vec3(223.,105.,34.)/255.,
+ vec3(247.,134.,45.)/255.,
+ vec3(255.,156.,60.)/255.,
+ vec3(255.,175.,80.)/255.,
+ vec3(255.,195.,102.)/255.,
+ vec3(255.,208.,120.)/255.,
+ vec3(255.,218.,142.)/255.,
+ vec3(255.,228.,166.)/255.,
+ vec3(255.,237.,189.)/255.,
+ vec3(255.,242.,211.)/255.,
+ vec3(255.,247.,228.)/255.,
+ vec3(255.,254.,250.)/255.);
  bool star=sampleCell.g>.5;
  vec3 ink=star?vec3(138,135,130)/255.:mix(palette[int(floor(tone))],palette[level],fract(tone));
- if(!star && level>0)ink=min(vec3(1.),ink*1.35);
+ // Palette supplies luminance without per-channel clipping.
  float i=star?1.:float(level);
  // Avoid atlas bleed between adjacent glyphs.
  // Integrate the glyph footprint over the actual device pixel to suppress moire.
@@ -127,7 +137,7 @@ void main(){
   vec2 p=clamp(local+(vec2(float(sx),float(sy))-1.)*footprint/3.,vec2(.025),vec2(.975));
   alpha+=texture(atlas,vec2((i+mix(.02,.98,p.x))/count,1.-p.y)).r/9.;
  }
- if(!star && level>0)alpha=max(alpha,.36*sqrt(tone/14.));
+ if(!star && level>0)alpha=max(pow(alpha,.65),.43*sqrt(tone/14.));
  outColor=vec4(mix(vec3(5,6,8)/255.,ink,alpha),1.);
 }`;
 function fail(e){$('#error').hidden=false;$('#error').textContent='WebGL2 rendering unavailable: '+e+' ';const a=document.createElement('a');a.href='classic.html';a.textContent='Open classic mode';$('#error').append(a)}
@@ -153,9 +163,9 @@ function start(){
  const nt=cpu?null:tex(0),image=cpu?null:tex(1),atlas=cpu?null:tex(2),fb=cpu?null:gl.createFramebuffer();
  const chars=' .,:;i!+txX%#&@',ac=document.createElement('canvas');ac.width=chars.length*32;ac.height=48;const ctx=ac.getContext('2d');ctx.fillStyle='#000';ctx.fillRect(0,0,ac.width,48);ctx.fillStyle='#fff';ctx.font='bold 42px monospace';ctx.textAlign='center';ctx.textBaseline='middle';[...chars].forEach((c,j)=>ctx.fillText(c,j*32+16,24));if(gl){gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,ac);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);}
  let spin=.9,inc=78,az=0,zoom=1,px=0,py=0,auto=false,paused=false,panMode=false,dirty=true,gw=0,gh=0,clock=0,last=0,lastDraw=0,adaptive=2.8,avg=34,frames=0,tableSpin=-1,spanX=42,spanY=42;
- const palette=['#050608','#5a3626','#784329','#9c502b','#b66330','#cf7339','#ed8d45','#ffa858','#ffbf71','#ffcf89','#ffda9f','#ffe4b6','#ffedcf','#fff6df','#fffefa'];
+ const palette=['#050608','#91451e','#ba551d','#df6922','#f7862d','#ff9c3c','#ffaf50','#ffc366','#ffd078','#ffda8e','#ffe4a6','#ffedbd','#fff2d3','#fff7e4','#fffefa'];
  let worker=null,busy=false;
- if(cpu){$('#status').textContent='CPU ray tracing · preparing first frame…';worker=new Worker('kerr-cpu.js?v=kerr-20261228-7');worker.onerror=e=>{busy=false;paused=true;fail(e.message||'CPU worker failed')};worker.onmessage=e=>{busy=false;const {gw:nx,gh:ny,levels}=e.data;const cw=canvas.width/nx,ch=canvas.height/ny;ctx2.fillStyle=palette[0];ctx2.fillRect(0,0,canvas.width,canvas.height);ctx2.font=(cw*1.5)+'px monospace';ctx2.textAlign='center';ctx2.textBaseline='middle';for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){const level=levels[y*nx+x];if(!level)continue;ctx2.fillStyle=level===15?'#8a8782':palette[level];ctx2.fillText(level===15?'.':chars[level],(x+.5)*cw,(ny-y-.5)*ch)}$('#status').textContent=nx+' × '+ny+' ASCII · '+zoom.toFixed(2)+'× · CPU fallback';};}
+ if(cpu){$('#status').textContent='CPU ray tracing · preparing first frame…';worker=new Worker('kerr-cpu.js?v=kerr-20261228-13');worker.onerror=e=>{busy=false;paused=true;fail(e.message||'CPU worker failed')};worker.onmessage=e=>{busy=false;const {gw:nx,gh:ny,levels}=e.data;const cw=canvas.width/nx,ch=canvas.height/ny;ctx2.fillStyle=palette[0];ctx2.fillRect(0,0,canvas.width,canvas.height);ctx2.font='bold '+(cw*1.58)+'px monospace';ctx2.textAlign='center';ctx2.textBaseline='middle';for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){const level=levels[y*nx+x];if(!level)continue;ctx2.fillStyle=level===15?'#8a8782':palette[level];ctx2.fillText(level===15?'.':chars[level],(x+.5)*cw,(ny-y-.5)*ch)}$('#status').textContent=nx+' × '+ny+' ASCII · '+zoom.toFixed(2)+'× · CPU fallback';};}
  function resize(){let d=Math.min(3,devicePixelRatio||1),w=Math.round(canvas.clientWidth*d),h=Math.round(canvas.clientHeight*d);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;dirty=true}
  const cell=(cpu?{low:7,high:3,ultra:2,auto:4.25}:{low:6,high:2.6,ultra:1.8,auto:Math.min(3.4,Math.max(2.6,adaptive))})[$('#quality').value],nx=Math.max(32,Math.round(canvas.clientWidth/cell)),ny=Math.max(24,Math.round(canvas.clientHeight/(cell*1.45)));
  if(nx!==gw||ny!==gh){gw=nx;gh=ny;if(gl){gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,image);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,gw,gh,0,gl.RGBA,gl.UNSIGNED_BYTE,null);gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,image,0);if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Incomplete ray framebuffer');gl.bindFramebuffer(gl.FRAMEBUFFER,null);}dirty=true}
@@ -195,4 +205,5 @@ function start(){
  sync();function frame(t){const dt=Math.min(100,t-last||16);last=t;if(!paused){clock+=dt*.018;if(auto){az+=dt*.00022;$('#tilt').value=78+24*Math.sin(clock*.006);sync()}}
  if(!busy&&(dirty||(!paused&&t-lastDraw>=(cpu?700:45)))){if(lastDraw){avg=.9*avg+.1*(t-lastDraw);if($('#quality').value==='auto'&&++frames%20===0){if(avg>85)adaptive=Math.min(7,adaptive+.35);else if(avg<57)adaptive=Math.max(1.6,adaptive-.15)}}lastDraw=t;draw()}requestAnimationFrame(frame)}requestAnimationFrame(frame);
 }
+
 
