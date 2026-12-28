@@ -15,7 +15,7 @@ details[open]{padding:15px;border:1px solid #574938}
 </style>
 <canvas aria-label="Ray traced ASCII accretion disk"></canvas>
 <header><div><strong>UMBRA</strong><small>SCHWARZSCHILD / ASCII</small></div><button id=music>▷ ORBIT · SOUND OFF</button></header>
-<footer><label>INCLINATION <input id=tilt type=range min=0 max=180 value=78> <output id=angle></output></label><button id=orbit>◎ AUTO ORBIT OFF</button><button id=reset>RESET VIEW</button><button onclick="location.href='index.html?v=kerr-20261228-13'">NEW KERR MODEL →</button><span id=hint>DRAG TO ORBIT · SCROLL / PINCH TO ZOOM</span><button id=pause>Ⅱ PAUSE</button></footer>
+<footer><label>INCLINATION <input id=tilt type=range min=0 max=180 value=78> <output id=angle></output></label><button id=orbit>◎ AUTO ORBIT OFF</button><button id=reset>RESET VIEW</button><button onclick="location.href='index.html?v=kerr-20261228-14'">NEW KERR MODEL →</button><span id=hint>DRAG TO ORBIT · SCROLL / PINCH TO ZOOM</span><button id=pause>Ⅱ PAUSE</button></footer>
 <details><summary>MODEL +</summary>
 Observer at infinity · G = c = M = 1<br>Drag to orbit in 3D · pinch / scroll to zoom · auto orbit.<br>
 u = 1/r &nbsp; u″ = 3u² − u<br>
@@ -95,7 +95,7 @@ function paint(){
  for(const [x,y,k] of stars)ctx.fillText(k?'.':'+',x,y)
  for(const [x,y,r,p,o,f] of pixels){
   const a=p-time*o,texture=1+.27*sin(4*a+3*r+sin(9*a))+.2*sin(11*a-7*r)+.16*sin(19*r+3*sin(6*a))
-  const level=Math.min(14,Math.ceil(15*(1-Math.exp(-1.65*(1.50*f*texture)**.48))))
+  const level=Math.min(14,Math.ceil(15*(1-Math.exp(-1.65*(2.25*f*texture)**.48))))
   ctx.fillStyle=colors[level];ctx.fillText(chars[level],x,y)
  }
 }

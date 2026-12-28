@@ -52,7 +52,7 @@ function render(o){
    }
    u=nu;v=nv;m=nm;w=nw;phi=np;delay=nd;if(trans<.012)break;
   }
-  const visible=max(0,(bol*.19+.004*light)*exposure/1.7*3.35-.0006);
+  const visible=max(0,(bol*.19+.004*light)*exposure/1.7*5.025-.0006);
   const level=clamp(ceil(15*(1-exp(-1.65*pow(visible,.47)))),0,14);
   result[y*gw+x]=level|| (escaped&&seed%145===0?15:0);
  }
