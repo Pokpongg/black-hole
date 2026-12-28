@@ -161,9 +161,17 @@ function start(){
  if(nx!==gw||ny!==gh){gw=nx;gh=ny;if(gl){gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,image);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,gw,gh,0,gl.RGBA,gl.UNSIGNED_BYTE,null);gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,image,0);if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Incomplete ray framebuffer');gl.bindFramebuffer(gl.FRAMEBUFFER,null);}dirty=true}
  const ratio=w/Math.max(1,h);const frameScale=Math.min(w/53,h/(31+30*Math.abs(Math.cos(inc*Math.PI/180))));spanX=w/frameScale;spanY=h/frameScale;
  }
+ function updateGestureZone(){
+ const zone=$('#orbitZone');if(!zone)return;
+ const w=canvas.clientWidth,h=canvas.clientHeight;
+ const scale=w/spanX;
+ const cx=w/2+px*scale,cy=h/2-py*scale;
+ const rx=23*zoom*scale,ry=(12+11*Math.abs(Math.cos(inc*Math.PI/180)))*zoom*scale;
+ Object.assign(zone.style,{left:Math.max(0,cx-rx)+'px',top:Math.max(0,cy-ry)+'px',width:Math.max(0,Math.min(w,cx+rx)-Math.max(0,cx-rx))+'px',height:Math.max(0,Math.min(h,cy+ry)-Math.max(0,cy-ry))+'px'});
+ }
  function sync(){spin=+$('#spin').value;inc=+$('#tilt').value;$('#spinOut').value=spin.toFixed(3);$('#tiltOut').value=inc.toFixed(1)+'°';$('#exposureOut').value=(+$('#exposure').value).toFixed(1);$('#physics').textContent='r+ '+K.horizon(spin).toFixed(3)+'M · ISCO '+K.isco(spin).toFixed(3)+'M · ERGO(eq) '+K.ergo(spin,Math.PI/2).toFixed(2)+'M';dirty=true}
  function draw(){
- resize();if(cpu){if(!busy){busy=true;dirty=false;worker.postMessage({gw,gh,spanX,spanY,px,py,zoom,spin,inc:(Math.abs(inc-90)<.0001?89.999:inc)*Math.PI/180,az,clock,exposure:+$('#exposure').value,plasma:$('#plasma').checked});}return}if(tableSpin!==spin){tableSpin=spin;gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,nt);gl.texImage2D(gl.TEXTURE_2D,0,gl.R32F,512,1,0,gl.RED,gl.FLOAT,K.fluxTable(spin))}
+ resize();updateGestureZone();if(cpu){if(!busy){busy=true;dirty=false;worker.postMessage({gw,gh,spanX,spanY,px,py,zoom,spin,inc:(Math.abs(inc-90)<.0001?89.999:inc)*Math.PI/180,az,clock,exposure:+$('#exposure').value,plasma:$('#plasma').checked});}return}if(tableSpin!==spin){tableSpin=spin;gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,nt);gl.texImage2D(gl.TEXTURE_2D,0,gl.R32F,512,1,0,gl.RED,gl.FLOAT,K.fluxTable(spin))}
  gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(0,0,gw,gh);gl.useProgram(R);v(R,'grid',gw,gh);v(R,'span',spanX,spanY);v(R,'pan',px,py);f(R,'a',spin);f(R,'inc',(Math.abs(inc-90)<.0001?89.999:inc)*Math.PI/180);f(R,'az',az);f(R,'risco',K.isco(spin));f(R,'rh',K.horizon(spin));f(R,'zoom',zoom);f(R,'clock',clock);f(R,'exposure',+$('#exposure').value);i(R,'plasma',$('#plasma').checked?1:0);i(R,'nt',0);gl.drawArrays(gl.TRIANGLES,0,3);
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,image);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,atlas);gl.viewport(0,0,canvas.width,canvas.height);gl.useProgram(G);v(G,'grid',gw,gh);v(G,'screen',canvas.width,canvas.height);f(G,'count',chars.length);i(G,'image',1);i(G,'atlas',2);gl.drawArrays(gl.TRIANGLES,0,3);dirty=false;
  $('#status').textContent=gw+' × '+gh+' ASCII · '+zoom.toFixed(2)+'× · WebGL2';
@@ -177,11 +185,11 @@ function start(){
  $('#pan').onclick=()=>{panMode=!panMode;toggle('pan',panMode)};
  $('#pause').onclick=()=>{paused=!paused;toggle('pause',paused);$('#pause').textContent=paused?'▷ PLAY':'Ⅱ PAUSE'};
  $('#reset').onclick=()=>{az=px=py=0;zoom=1;$('#tilt').value=78;sync()};
- const pointers=new Map();canvas.addEventListener('contextmenu',e=>e.preventDefault());
- canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,[e.clientX,e.clientY]);});
- canvas.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;const old=pointers.get(e.pointerId),next=[e.clientX,e.clientY],dx=next[0]-old[0],dy=next[1]-old[1];if(pointers.size===2){const other=[...pointers.entries()].find(([id])=>id!==e.pointerId)[1];const dist=p=>Math.hypot(p[0]-other[0],p[1]-other[1]);magnify(dist(next)/Math.max(1,dist(old)));move(dx/2,dy/2)}else if(pointers.size===1){if(panMode||e.shiftKey||e.buttons===2)move(dx,dy);else{az-=dx*.012;angle(dy*.25)}}pointers.set(e.pointerId,next);dirty=true});
- for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,e=>pointers.delete(e.pointerId));
- canvas.addEventListener('wheel',e=>{e.preventDefault();magnify(Math.exp(-e.deltaY*.0015))},{passive:false});
+ const pointers=new Map(), gestureSurface=matchMedia('(pointer:coarse)').matches?$('#orbitZone'):canvas;gestureSurface.addEventListener('contextmenu',e=>e.preventDefault());
+ gestureSurface.addEventListener('pointerdown',e=>{gestureSurface.setPointerCapture(e.pointerId);pointers.set(e.pointerId,[e.clientX,e.clientY]);});
+ gestureSurface.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;const old=pointers.get(e.pointerId),next=[e.clientX,e.clientY],dx=next[0]-old[0],dy=next[1]-old[1];if(pointers.size===2){const other=[...pointers.entries()].find(([id])=>id!==e.pointerId)[1];const dist=p=>Math.hypot(p[0]-other[0],p[1]-other[1]);magnify(dist(next)/Math.max(1,dist(old)));move(dx/2,dy/2)}else if(pointers.size===1){if(panMode||e.shiftKey||e.buttons===2)move(dx,dy);else{az-=dx*.012;angle(dy*.25)}}pointers.set(e.pointerId,next);dirty=true});
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])gestureSurface.addEventListener(type,e=>pointers.delete(e.pointerId));
+ gestureSurface.addEventListener('wheel',e=>{e.preventDefault();magnify(Math.exp(-e.deltaY*.0015))},{passive:false});
  window.addEventListener('keydown',e=>{if(/INPUT|BUTTON|SELECT|SUMMARY/.test(e.target.tagName))return;const key=e.key;if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','+','=','-'].includes(key))return;e.preventDefault();if(key==='ArrowLeft')az-=.1;if(key==='ArrowRight')az+=.1;if(key==='ArrowUp')angle(-3);if(key==='ArrowDown')angle(3);if(key==='+'||key==='=')magnify(1.1);if(key==='-')magnify(.9);dirty=true});
  window.addEventListener('resize',()=>dirty=true);canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fail('GPU context lost; reload to retry')});
  sync();function frame(t){const dt=Math.min(100,t-last||16);last=t;if(!paused){clock+=dt*.018;if(auto){az+=dt*.00022;$('#tilt').value=78+24*Math.sin(clock*.006);sync()}}
