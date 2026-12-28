@@ -91,7 +91,7 @@ void main(){
  }else{escaped=true;phi=az+p.x*.022;z.z=clamp(ci+p.y*.018,-.999,.999);}
  // Match Classic's perceptual brightness curve; physics supplies the flux.
  float fluxDisplay=bolometric*.19 + .004*max(max(light.r,light.g),light.b);
- float visible=max(0.,fluxDisplay*exposure/1.7-.003);
+ float visible=max(0.,fluxDisplay*exposure/1.7-.0006);
  float level=clamp(15.*(1.-exp(-1.65*pow(visible,.55))),0.,14.);
  // Stars are decorative, sampled separately in screen space; never tile warped sky cells.
  // Exclude captured rays and the luminous disk.
@@ -117,6 +117,7 @@ void main(){
  vec3(255,237,207)/255.,vec3(255,246,223)/255.,vec3(255,254,250)/255.);
  bool star=sampleCell.g>.5;
  vec3 ink=star?vec3(138,135,130)/255.:mix(palette[int(floor(tone))],palette[level],fract(tone));
+ if(!star && level>0)ink=min(vec3(1.),ink*1.18);
  float i=star?1.:float(level);
  // Avoid atlas bleed between adjacent glyphs.
  // Integrate the glyph footprint over the actual device pixel to suppress moire.
@@ -126,7 +127,7 @@ void main(){
   vec2 p=clamp(local+(vec2(float(sx),float(sy))-1.)*footprint/3.,vec2(.025),vec2(.975));
   alpha+=texture(atlas,vec2((i+mix(.02,.98,p.x))/count,1.-p.y)).r/9.;
  }
- if(!star)alpha=max(alpha,.075*float(level)/14.);
+ if(!star && level>0)alpha=max(alpha,.16*sqrt(tone/14.));
  outColor=vec4(mix(vec3(5,6,8)/255.,ink,alpha),1.);
 }`;
 function fail(e){$('#error').hidden=false;$('#error').textContent='WebGL2 rendering unavailable: '+e+' ';const a=document.createElement('a');a.href='classic.html';a.textContent='Open classic mode';$('#error').append(a)}
@@ -156,7 +157,7 @@ function start(){
  let worker=null,busy=false;
  if(cpu){$('#status').textContent='CPU ray tracing · preparing first frame…';worker=new Worker('kerr-cpu.js?v=kerr-20261228-7');worker.onerror=e=>{busy=false;paused=true;fail(e.message||'CPU worker failed')};worker.onmessage=e=>{busy=false;const {gw:nx,gh:ny,levels}=e.data;const cw=canvas.width/nx,ch=canvas.height/ny;ctx2.fillStyle=palette[0];ctx2.fillRect(0,0,canvas.width,canvas.height);ctx2.font=(cw*1.5)+'px monospace';ctx2.textAlign='center';ctx2.textBaseline='middle';for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){const level=levels[y*nx+x];if(!level)continue;ctx2.fillStyle=level===15?'#8a8782':palette[level];ctx2.fillText(level===15?'.':chars[level],(x+.5)*cw,(ny-y-.5)*ch)}$('#status').textContent=nx+' × '+ny+' ASCII · '+zoom.toFixed(2)+'× · CPU fallback';};}
  function resize(){let d=Math.min(3,devicePixelRatio||1),w=Math.round(canvas.clientWidth*d),h=Math.round(canvas.clientHeight*d);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;dirty=true}
- const cell=(cpu?{low:7,high:3,ultra:2,auto:4.25}:{low:6,high:2.6,ultra:1.8,auto:Math.max(2.6,adaptive)})[$('#quality').value],nx=Math.max(32,Math.round(canvas.clientWidth/cell)),ny=Math.max(24,Math.round(canvas.clientHeight/(cell*1.45)));
+ const cell=(cpu?{low:7,high:3,ultra:2,auto:4.25}:{low:6,high:2.6,ultra:1.8,auto:Math.min(3.4,Math.max(2.6,adaptive))})[$('#quality').value],nx=Math.max(32,Math.round(canvas.clientWidth/cell)),ny=Math.max(24,Math.round(canvas.clientHeight/(cell*1.45)));
  if(nx!==gw||ny!==gh){gw=nx;gh=ny;if(gl){gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,image);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,gw,gh,0,gl.RGBA,gl.UNSIGNED_BYTE,null);gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,image,0);if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Incomplete ray framebuffer');gl.bindFramebuffer(gl.FRAMEBUFFER,null);}dirty=true}
  const ratio=w/Math.max(1,h);const frameScale=Math.min(w/53,h/(31+30*Math.abs(Math.cos(inc*Math.PI/180))));spanX=w/frameScale;spanY=h/frameScale;
  }
