@@ -3,21 +3,21 @@
 <title>Umbra · Schwarzschild Observatory</title>
 <style>
 body{margin:0;background:#050608;color:#ffe5bd;font:12px monospace;letter-spacing:1px}
-canvas{position:fixed;inset:0}header,footer{position:fixed;left:5%;right:5%;display:flex;align-items:center;justify-content:space-between}
-header{top:6%}footer{bottom:6%}strong{font:normal clamp(24px,4vw,48px) Georgia;letter-spacing:.18em}
+canvas{position:fixed;inset:0;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}header,footer{position:fixed;left:5%;right:5%;display:flex;align-items:center;justify-content:space-between}
+header{top:6%;pointer-events:none}header button,footer,details{pointer-events:auto}footer{bottom:6%;gap:15px;flex-wrap:wrap}strong{font:normal clamp(24px,4vw,48px) Georgia;letter-spacing:.18em}
 small{display:block;color:#bdab95;margin-top:7px;letter-spacing:2px}
 button,summary{cursor:pointer;color:inherit;font:inherit;letter-spacing:inherit}
 button{background:#0e0e10;border:1px solid #594838;border-radius:25px;padding:11px 15px}
-button:hover{border-color:#ffcd88}input{accent-color:#ffbb6e;width:min(27vw,220px);vertical-align:middle}
+button:hover{border-color:#ffcd88}input{accent-color:#ffbb6e;width:min(23vw,190px);vertical-align:middle}
 details{position:fixed;left:5%;top:19%;line-height:1.8;max-width:min(360px,82vw);background:#050608ed}
 details[open]{padding:15px;border:1px solid #574938}
 @media(max-width:600px){body{font-size:10px}small{letter-spacing:1px}button{padding:10px}footer{flex-wrap:wrap;gap:18px}label{width:100%}input{width:55vw}}
 </style>
 <canvas aria-label="Ray traced ASCII accretion disk"></canvas>
 <header><div><strong>UMBRA</strong><small>SCHWARZSCHILD / ASCII</small></div><button id=music>▷ ORBIT · SOUND OFF</button></header>
-<footer><label>INCLINATION <input id=tilt type=range min=0 max=89 value=78> <output id=angle></output></label><span>rₛ = 2M · ISCO = 6M</span><button id=pause>Ⅱ PAUSE</button></footer>
+<footer><label>INCLINATION <input id=tilt type=range min=0 max=180 value=78> <output id=angle></output></label><button id=orbit>◎ AUTO ORBIT OFF</button><button id=reset>RESET VIEW</button><span id=hint>DRAG TO ORBIT · SCROLL / PINCH TO ZOOM</span><button id=pause>Ⅱ PAUSE</button></footer>
 <details><summary>MODEL +</summary>
-Observer at infinity · G = c = M = 1<br>
+Observer at infinity · G = c = M = 1<br>Drag to orbit in 3D · pinch / scroll to zoom · auto orbit.<br>
 u = 1/r &nbsp; u″ = 3u² − u<br>
 u(0) = 0 &nbsp; u′(0) = 1/b<br>
 Critical impact parameter 3√3 M<br>
@@ -27,8 +27,8 @@ Bolometric brightness scales as g⁴. Texture and colors are illustrative. Time 
 </details>
 <script src="orbit.js"></script>
 <script>
-const $=s=>document.querySelector(s), canvas=$('canvas'), ctx=canvas.getContext('2d'),
-slider=$('#tilt'), musicKey=$('#music'), playKey=$('#pause')
+const $=s=>document.querySelector(s), canvas=$('canvas'), ctx=canvas.getContext('2d',{alpha:false}),
+slider=$('#tilt'), musicKey=$('#music'), playKey=$('#pause'), orbitKey=$('#orbit')
 const {sin,cos,sqrt,atan2,PI,hypot}=Math
 // Integrate in the ray plane. Disk nodes occur at node + n*pi.
 function trace(b,node){
@@ -49,36 +49,48 @@ function trace(b,node){
  }
  return null
 }
-let pixels=[],stars=[],w,h,size,time=0,running=true,dirty=true,last=0
+// The black hole and disk remain Schwarzschild and axisymmetric; orbit moves the observer.
+let pixels=[],stars=[],w,h,size,time=0,running=true,dirty=true,last=0;
+let inclination=78*Math.PI/180,azimuth=0,zoom=1,autoOrbit=false;
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+const pointerMap=new Map();let previousPinch=0;
+function cameraChanged(){slider.value=Math.round(inclination*180/Math.PI);$('#angle').value=Math.round(inclination*180/Math.PI)+'°';dirty=true}
 function build(){
- w=innerWidth;h=innerHeight
- const ratio=Math.min(devicePixelRatio,2)
- canvas.width=w*ratio;canvas.height=h*ratio
- canvas.style.width=w+'px';canvas.style.height=h+'px'
- ctx.scale(ratio,ratio)
- size=Math.max(3,Math.ceil(w/225,h/310))
- ctx.font=size*1.55+'px monospace';ctx.textAlign='center';ctx.textBaseline='middle'
- const i=+slider.value*PI/180,S=sin(i),C=cos(i),scale=Math.min(w/43,h/(31+30*C))
- $('#angle').value=slider.value+'°'
- pixels=[];stars=[]
- let seed=753
+ w=innerWidth;h=innerHeight;
+ const dpr=Math.min(devicePixelRatio||1,2.5);
+ canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+ canvas.style.width=w+'px';canvas.style.height=h+'px';
+ ctx.setTransform(dpr,0,0,dpr,0,0);
+ // Render compact crisp glyphs at their native pixel resolution.
+ size=Math.max(2.2,Math.min(4.25,Math.max(w/340,h/500)));
+ ctx.font=(size*1.5).toFixed(2)+'px monospace';
+ ctx.textAlign='center';ctx.textBaseline='middle';
+ const S=Math.sin(inclination),C=Math.cos(inclination);
+ const scale=Math.min(w/43,h/(31+30*Math.abs(C)))*zoom;
+ pixels=[];stars=[];
+ let seed=753;
  for(let j=-Math.ceil(h/(3*size));j<=h/(3*size);j++)
  for(let k=-Math.ceil(w/(2*size));k<=w/(2*size);k++){
-  const X=k*size,Y=j*1.5*size,x=X/scale,y=Y/scale,b=hypot(x,y),
-  px=w/2+X,py=h/2-Y
-  seed=seed*16807%2147483647
-  const hit=b<24&&trace(b,atan2(C*b,-y*S))
-  if(!hit){if(b>sqrt(27)&&seed%72===0)stars.push([px,py,seed%11]);continue}
-  const [r,p]=hit,phi=atan2(x*sin(p)/b,S*cos(p)-C*y*sin(p)/b),
-  omega=r**-1.5,g=sqrt(1-3/r)/(1+omega*x*S)
-  const flux=g**4*(8/r)**3*(1-sqrt(6/r))*12*Math.min(1,22-r)
-  pixels.push([px,py,r,phi,omega,flux])
+  const X=k*size,Y=j*1.5*size,x=X/scale,y=Y/scale,b=Math.hypot(x,y),px=w/2+X,py=h/2-Y;
+  seed=seed*16807%2147483647;
+  // Screen x is perpendicular to the observer-disk tilt plane.
+  // Disk-node orientation depends on inclination, NOT camera azimuth (axisymmetry).
+  const node=Math.atan2(Math.abs(C)*b,-y*S);
+  const hit=b<24&&trace(b,node);
+  if(!hit){if(b>Math.sqrt(27)&&seed%145===0)stars.push([px,py,seed%11]);continue}
+  const [r,p]=hit;
+  const phi=Math.atan2(x*Math.sin(p)/b,S*Math.cos(p)-Math.abs(C)*y*Math.sin(p)/b);
+  const omega=r**-1.5;
+  const facing=C>=0?1:-1;
+  const g=Math.sqrt(1-3/r)/(1+omega*x*S*facing);
+  const flux=g**4*(8/r)**3*(1-Math.sqrt(6/r))*12*Math.min(1,22-r);
+  pixels.push([px,py,r,phi+azimuth,omega,flux]);
  }
- dirty=false
+ dirty=false;
 }
 const chars=' .,:;i!+txX%#&@',colors=['','#5a3626','#784329','#9c502b','#b66330','#cf7339','#ed8d45','#ffa858','#ffbf71','#ffcf89','#ffda9f','#ffe4b6','#ffedcf','#fff6df','#fffefa']
 function paint(){
- ctx.clearRect(0,0,w,h)
+ ctx.fillStyle='#050608';ctx.fillRect(0,0,w,h)
  ctx.fillStyle='#8a8782'
  for(const [x,y,k] of stars)ctx.fillText(k?'.':'+',x,y)
  for(const [x,y,r,p,o,f] of pixels){
@@ -89,14 +101,27 @@ function paint(){
 }
 function frame(now){
  if(dirty||running&&now-last>33){
-  if(running)time+=Math.min(100,now-last)*.024
+  if(running){time+=Math.min(100,now-last)*.024;if(autoOrbit){azimuth+=Math.min(100,now-last)*.00012;inclination=clamp(inclination+.000004*Math.sin(now*.00023),.035,Math.PI-.035);cameraChanged()}}
   last=now
   if(dirty)build()
   paint()
  }
  requestAnimationFrame(frame)
 }
-window.onresize=slider.oninput=()=>dirty=true
+window.onresize=()=>dirty=true
+slider.oninput=()=>{inclination=clamp(+slider.value*Math.PI/180,.005,Math.PI-.005);cameraChanged()}
+orbitKey.onclick=()=>{autoOrbit=!autoOrbit;orbitKey.textContent=autoOrbit?'◎ AUTO ORBIT ON':'◎ AUTO ORBIT OFF'}
+$('#reset').onclick=()=>{inclination=78*Math.PI/180;azimuth=0;zoom=1;autoOrbit=false;orbitKey.textContent='◎ AUTO ORBIT OFF';cameraChanged()}
+canvas.addEventListener('wheel',e=>{e.preventDefault();zoom=clamp(zoom*Math.exp(-e.deltaY*.001),.55,3.5);dirty=true},{passive:false})
+canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);pointerMap.set(e.pointerId,[e.clientX,e.clientY]);previousPinch=0})
+canvas.addEventListener('pointermove',e=>{
+ if(!pointerMap.has(e.pointerId))return;
+ const old=pointerMap.get(e.pointerId);pointerMap.set(e.pointerId,[e.clientX,e.clientY]);
+ const p=[...pointerMap.values()];
+ if(p.length>=2){const d=Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1]);if(previousPinch)zoom=clamp(zoom*d/previousPinch,.55,3.5);previousPinch=d;dirty=true}
+ else{azimuth+=(e.clientX-old[0])*.007;inclination=clamp(inclination+(e.clientY-old[1])*.007,.005,Math.PI-.005);cameraChanged()}
+})
+for(const evt of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(evt,e=>{pointerMap.delete(e.pointerId);previousPinch=0})
 playKey.onclick=()=>{running=!running;playKey.textContent=running?'Ⅱ PAUSE':'▷ PLAY'}
 const track=new Audio(window.score);track.loop=true;track.volume=1
 musicKey.onclick=async()=>{
