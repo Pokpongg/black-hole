@@ -9,19 +9,19 @@
 #orbitZone{display:none}@media(pointer:coarse){canvas{touch-action:pan-y;pointer-events:none}#orbitZone{display:block;position:fixed;touch-action:none;cursor:grab;z-index:1}header,aside,footer{z-index:2}.browser-scroll-edge{display:none}}
 </style>
 <div class="browser-scroll-edge left" aria-hidden="true"></div><div class="browser-scroll-edge right" aria-hidden="true"></div><canvas id="view" aria-label="Interactive Kerr black hole ray traced ASCII image"></canvas>
-<div id="orbitZone" aria-label="Drag black hole to orbit"></div><header><div><h1>UMBRA</h1><small>KERR OBSERVATORY / RELATIVISTIC ASCII · V2.15</small></div><button id="music">▷ ORBIT · SOUND OFF</button></header>
+<div id="orbitZone" aria-label="Drag black hole to orbit"></div><header><div><h1>UMBRA</h1><small>KERR OBSERVATORY / RELATIVISTIC ASCII · V2.16</small></div><button id="music">▷ ORBIT · SOUND OFF</button></header>
 <aside><details><summary>PHYSICS &amp; DOCUMENTATION</summary>
 <p>Null geodesics in Kerr spacetime, G = c = M = 1. Backward ray tracing from infinity, with spin, frame dragging, multiple disk crossings and a redshifted Novikov–Thorne thin disk.</p>
 <p>Optional procedural plasma approximates turbulent emission and absorption; it is not a GRMHD simulation. Classic amber/gold palette and exposure map bolometric flux for display; colors are illustrative, and sparse background stars are decorative. On browsers without WebGL2 a slower CPU ray tracer runs in a worker. The ergosphere is a diagnostic, not a luminous surface.</p>
 <p>Drag: orbit in 3D. Shift-drag / right drag: pan. Scroll / pinch: zoom. Two-finger drag: pan. Keyboard arrows: orbit; +/-: zoom.</p>
 <p><a href="docs/UMBRA_Physics_EN.pdf">Physics PDF · English</a><br><a href="docs/UMBRA_Physics_TH.pdf">เอกสารฟิสิกส์ · ไทย</a><br><a href="classic.html">Classic Schwarzschild mode</a></p></details></aside>
 <footer>
-<div class="sliders"><label>SPIN a* <output id="spinOut"></output><input id="spin" type="range" min="0" max=".998" step=".001" value=".9"></label><label>INCLINATION <output id="tiltOut"></output><input id="tilt" type="range" min="1" max="179" step=".1" value="78"></label><label>EXPOSURE <output id="exposureOut"></output><input id="exposure" type="range" min=".3" max="4" step=".1" value="1.7"></label></div>
+<div class="sliders"><label>SPIN a* <output id="spinOut"></output><input id="spin" type="range" min="0" max=".998" step=".001" value=".5"></label><label>INCLINATION <output id="tiltOut"></output><input id="tilt" type="range" min="1" max="179" step=".1" value="78"></label><label>EXPOSURE <output id="exposureOut"></output><input id="exposure" type="range" min=".3" max="4" step=".1" value="1.7"></label></div>
 <div class="controls"><button onclick="location.href='classic.html'">CLASSIC MODEL</button><button id="auto" aria-pressed="false">AUTO ORBIT</button><button id="pause" aria-pressed="false">Ⅱ PAUSE</button><button id="reset">RESET VIEW</button><button id="pan" aria-pressed="false">PAN MODE</button><select id="quality" aria-label="ASCII quality"><option value="auto">AUTO QUALITY</option><option value="low">LOW</option><option value="high">HIGH</option><option value="ultra">ULTRA</option></select><label><input id="plasma" type="checkbox" checked style="width:auto;min-width:0"> PLASMA</label></div>
 <div class="readout"><span id="physics"></span><span id="status" role="status"></span></div>
 </footer>
 <div id="error" hidden></div>
-<script src="orbit.js"></script><script src="physics.js?v=kerr-20261228-4"></script><script src="renderer.js?v=kerr-20261228-15"></script>
+<script src="orbit.js"></script><script src="physics.js?v=kerr-20261228-4"></script><script src="renderer.js?v=kerr-20261228-16"></script>
 </html>
 
 
