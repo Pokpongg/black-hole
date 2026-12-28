@@ -119,6 +119,14 @@ void main(){
 function fail(e){$('#error').hidden=false;$('#error').textContent='WebGL2 rendering unavailable: '+e+' ';const a=document.createElement('a');a.href='classic.html';a.textContent='Open classic mode';$('#error').append(a)}
 const music=new Audio(window.score);music.loop=true;music.volume=1;
 $('#music').onclick=async()=>{try{if(music.paused)await music.play();else music.pause();$('#music').textContent=music.paused?'▷ ORBIT · SOUND OFF':'♫ ORBIT · SOUND ON'}catch{$('#music').textContent='RETRY SOUND'}};
+// Start on the first eligible user gesture, without overriding explicit mute.
+let musicStarted=false;
+function unlockMusic(e){
+ if(e.target.closest?.('#music')||musicStarted)return;
+ music.play().then(()=>{musicStarted=true;$('#music').textContent='♫ ORBIT · SOUND ON';}).catch(()=>{});
+}
+for(const event of ['click','pointerup','touchend','keydown'])document.addEventListener(event,unlockMusic,{passive:true});
+$('#music').addEventListener('click',()=>{musicStarted=true;});
 if(!gl)fail('WebGL2 is unsupported');else try{start()}catch(e){console.error(e);fail(e.message)}
 function start(){
  function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
