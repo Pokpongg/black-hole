@@ -87,6 +87,7 @@ void main(){
   if(trans<.012)break;
  }
  }else{escaped=true;phi=az+p.x*.022;z.z=clamp(ci+p.y*.018,-.999,.999);}
+ float emission=max(max(light.r,light.g),light.b);
  if(escaped){
   vec2 sky=vec2(phi/(2.*PI),asin(clamp(z.z,-1.,1.))/PI);
   vec2 cell=floor(sky*vec2(525.,260.));
@@ -95,11 +96,11 @@ void main(){
  }
  // Warm display palette: preserve ray-traced intensity, map to amber/gold.
  float intensity=max(max(light.r,light.g),light.b);
- float heat=1.-exp(-pow(max(intensity,0.),.52)*exposure*3.8);
- vec3 warm=mix(vec3(1.,.22,.025),vec3(1.,.86,.20),smoothstep(.18,.65,heat));
- warm=mix(warm,vec3(1.,1.,.96),smoothstep(.68,.98,heat));
- vec3 rgb=heat*warm;
- outColor=vec4(pow(clamp(rgb,0.,1.),vec3(1.)),1.);
+ float heat=1.-exp(-pow(max(emission,0.),.55)*exposure*.65);
+ vec3 warm=mix(vec3(1.,.16,.025),vec3(1.,.76,.16),smoothstep(.25,.85,heat));
+ warm=mix(warm,vec3(1.,.96,.80),smoothstep(.88,1.,heat)*.75);
+ vec3 rgb=emission>0.000001?warm*max(.08,heat):vec3(.65,.70,.80)*min(.65,intensity);
+ outColor=vec4(clamp(rgb,0.,1.),1.);
 }`;
 const glyph=`#version 300 es
 precision highp float;
@@ -148,7 +149,7 @@ function start(){
  function draw(){
  resize();if(tableSpin!==spin){tableSpin=spin;gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,nt);gl.texImage2D(gl.TEXTURE_2D,0,gl.R32F,512,1,0,gl.RED,gl.FLOAT,K.fluxTable(spin))}
  gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(0,0,gw,gh);gl.useProgram(R);v(R,'grid',gw,gh);v(R,'span',spanX,spanY);v(R,'pan',px,py);f(R,'a',spin);f(R,'inc',inc*Math.PI/180);f(R,'az',az);f(R,'risco',K.isco(spin));f(R,'rh',K.horizon(spin));f(R,'zoom',zoom);f(R,'clock',clock);f(R,'exposure',+$('#exposure').value);i(R,'plasma',$('#plasma').checked?1:0);i(R,'nt',0);gl.drawArrays(gl.TRIANGLES,0,3);
- gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,canvas.width,canvas.height);gl.useProgram(G);v(G,'grid',gw,gh);v(G,'screen',canvas.width,canvas.height);f(G,'count',chars.length);i(G,'image',1);i(G,'atlas',2);gl.drawArrays(gl.TRIANGLES,0,3);dirty=false;
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,image);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,atlas);gl.viewport(0,0,canvas.width,canvas.height);gl.useProgram(G);v(G,'grid',gw,gh);v(G,'screen',canvas.width,canvas.height);f(G,'count',chars.length);i(G,'image',1);i(G,'atlas',2);gl.drawArrays(gl.TRIANGLES,0,3);dirty=false;
  $('#status').textContent=gw+' × '+gh+' ASCII · '+zoom.toFixed(2)+'× · WebGL2';
  }
  function angle(d){$('#tilt').value=K.clamp(inc+d,1,179);sync()}
