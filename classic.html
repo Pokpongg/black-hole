@@ -123,11 +123,15 @@ canvas.addEventListener('pointermove',e=>{
 })
 for(const evt of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(evt,e=>{pointerMap.delete(e.pointerId);previousPinch=0})
 playKey.onclick=()=>{running=!running;playKey.textContent=running?'Ⅱ PAUSE':'▷ PLAY'}
-const track=new Audio(window.score);track.loop=true;track.volume=1
-musicKey.onclick=async()=>{
- try{if(track.paused)await track.play();else track.pause()
- musicKey.textContent=track.paused?'▷ ORBIT · SOUND OFF':'♫ ORBIT · SOUND ON'}
- catch{musicKey.textContent='RETRY SOUND'}
-}
+const track=new Audio(window.score);track.loop=true;track.volume=1;
+let optedOut=false, pending=false;
+const soundButton=musicKey;
+function syncSound(){soundButton.textContent=track.paused?'▷ ORBIT · SOUND OFF':'♫ ORBIT · SOUND ON'}
+function startSound(){if(pending||!track.paused)return;pending=true;track.play().then(syncSound).catch(()=>{soundButton.textContent='▷ RETRY SOUND'}).finally(()=>{pending=false})}
+soundButton.onclick=()=>{if(!track.paused){optedOut=true;track.pause();syncSound()}else{optedOut=false;startSound()}};
+function gesture(e){if(optedOut||soundButton.contains(e.target))return;startSound()}
+for(const event of ['click','pointerdown','pointerup','touchend','keydown'])document.addEventListener(event,gesture,{capture:true,passive:true});
+track.addEventListener('playing',syncSound);
+track.addEventListener('pause',syncSound);
 requestAnimationFrame(frame)
 </script></html>
